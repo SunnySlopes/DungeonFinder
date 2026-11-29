@@ -1,0 +1,3 @@
+﻿Source: geode-native third_party/cubiomes snapshot
+Aligned with geode cubiomes-lock.json commit ea575d85536eba8e89a4e2a0528a60d2094221c8
+Base submodule: xpple/cubiomes aee74239609f3b371747e4573808c04a72518979
