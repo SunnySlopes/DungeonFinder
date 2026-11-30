@@ -99,6 +99,7 @@ if(DUNGEON_BUILD_JNI)
     target_include_directories(dungeonjni PRIVATE ${JNI_INCLUDE_DIRS})
     target_link_libraries(dungeonjni PRIVATE dungeon_core ${JNI_LIBRARIES})
     if(WIN32 AND NOT MSVC)
-        target_link_options(dungeonjni PRIVATE -static-libgcc -static-libstdc++)
+        # Match LowY portable JNI: fully static MinGW runtime (no libwinpthread-1.dll).
+        target_link_options(dungeonjni PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
 endif()
