@@ -4,15 +4,13 @@
 #include "terrain.hpp"
 
 #include <memory>
-#include <mutex>
 
 namespace loots {
 namespace {
 
-std::mutex g_mu;
-std::unique_ptr<geode::Terrain> g_terrain;
-uint64_t g_seed = 0;
-int g_generation = -1000;
+thread_local std::unique_ptr<geode::Terrain> tls_terrain;
+thread_local uint64_t tls_seed = 0;
+thread_local int tls_generation = -1000;
 
 int terrainGenerationForMc(int mc) {
     if (mc >= 35) return 5;   // 26.3
@@ -28,28 +26,25 @@ int terrainGenerationForMc(int mc) {
 
 geode::Terrain &terrainFor(int mc, uint64_t seed) {
     const int generation = terrainGenerationForMc(mc);
-    if (!g_terrain || g_seed != seed || g_generation != generation) {
-        g_terrain = std::make_unique<geode::Terrain>(seed, generation);
-        g_seed = seed;
-        g_generation = generation;
+    if (!tls_terrain || tls_seed != seed || tls_generation != generation) {
+        tls_terrain = std::make_unique<geode::Terrain>(seed, generation);
+        tls_seed = seed;
+        tls_generation = generation;
     }
-    return *g_terrain;
+    return *tls_terrain;
 }
 
 }  // namespace
 
 int worldSurfaceHeight(int mc, uint64_t seed, int x, int z) {
-    std::lock_guard<std::mutex> lock(g_mu);
     return terrainFor(mc, seed).height_world_surface(x, z);
 }
 
 bool worldSolid(int mc, uint64_t seed, int x, int y, int z) {
-    std::lock_guard<std::mutex> lock(g_mu);
     return terrainFor(mc, seed).solid(x, y, z);
 }
 
 int worldFluidType(int mc, uint64_t seed, int x, int y, int z) {
-    std::lock_guard<std::mutex> lock(g_mu);
     auto &t = terrainFor(mc, seed);
     if (t.solid(x, y, z))
         return 0;

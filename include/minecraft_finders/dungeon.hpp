@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -51,6 +52,8 @@ struct Options {
      * Default kDefaultTileBlocks (2048).
      */
     int tile_blocks = kDefaultTileBlocks;
+    /** Optional cooperative cancel flag (host stop). Checked in worker loops. */
+    const std::atomic_bool *cancel = nullptr;
 };
 
 /** Supported version strings (same set as geode-native terrain profiles). */

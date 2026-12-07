@@ -25,6 +25,7 @@ int mc_for_version_string(const std::string &version) {
     }
     // Numeric cubiomes MC_* values (biomes.h enum order).
     if (a == 26) {
+        if (b >= 4) return 36;  // MC_26_4
         if (b >= 3) return 35;  // MC_26_3
         if (b == 2) return 34;  // MC_26_2
         return 33;              // MC_26_1
@@ -97,8 +98,14 @@ std::vector<Hit> search_mineshaft_spawners(const Options &options) {
     std::unordered_set<uint64_t> seen;
     std::atomic<int> next{0};
 
+    auto cancelled = [&]() {
+        return options.cancel && options.cancel->load(std::memory_order_relaxed);
+    };
+
     auto worker = [&]() {
         for (;;) {
+            if (cancelled())
+                break;
             int i = next.fetch_add(1);
             if (i >= n)
                 break;

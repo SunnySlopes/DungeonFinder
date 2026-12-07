@@ -1,6 +1,7 @@
 #include <minecraft_finders/dungeon.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -485,8 +486,14 @@ std::vector<Cluster> search_multi(const Options &options, int min_links) {
 
     std::vector<Cluster> clusters;
 
+    auto cancelled = [&]() {
+        return base.cancel && base.cancel->load(std::memory_order_relaxed);
+    };
+
     for (int x0 = min_x; x0 <= max_x; x0 += tile) {
         for (int z0 = min_z; z0 <= max_z; z0 += tile) {
+            if (cancelled())
+                break;
             const int core_x1 = x0;
             const int core_x2 = std::min(max_x, x0 + tile - 1);
             const int core_z1 = z0;
@@ -500,6 +507,8 @@ std::vector<Cluster> search_multi(const Options &options, int min_links) {
             part.tile_blocks = 0;  // one region; Terrain caches die with the tile
 
             auto hits = search(part);
+            if (cancelled())
+                break;
             auto local = clusters_from_hits(hits, min_links);
             for (auto &cl : local) {
                 // Ownership by AFK XZ in core — each cluster emitted once across tiles.
@@ -508,6 +517,8 @@ std::vector<Cluster> search_multi(const Options &options, int min_links) {
                 clusters.push_back(std::move(cl));
             }
         }
+        if (cancelled())
+            break;
     }
 
     // Fingerprint dedupe + keep maximal spawner-sets only.

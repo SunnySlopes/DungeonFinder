@@ -20,6 +20,7 @@ const std::vector<std::string> &versions() {
         "1.20",   "1.20.1", "1.20.2", "1.20.3", "1.20.4", "1.20.5", "1.20.6", "1.21",
         "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8",
         "1.21.9", "1.21.10","1.21.11","26.1",   "26.1.1", "26.1.2", "26.2",   "26.3",
+        "26.4",
     };
     return values;
 }
@@ -38,9 +39,11 @@ int generation_for_version(const std::string &text) {
     bool supported =
         a == 1 && b >= 18 && b <= 21 && c >= 0 && !(b == 18 && c > 2) && !(b == 19 && c > 4) &&
         !(b == 20 && c > 6) && !(b == 21 && c > 11);
-    supported = supported || (a == 26 && ((b == 1 && c >= 0 && c <= 2) || ((b == 2 || b == 3) && c == 0)));
+    // 26.3+ / 26.4 share generation 5 (AIO UI top tier is labeled 26.3+).
+    supported = supported || (a == 26 && ((b == 1 && c >= 0 && c <= 2) || (b == 2 && c == 0) ||
+                                          (b == 3 && c == 0) || (b == 4 && c == 0)));
     if (!in.eof() || !supported)
-        throw std::invalid_argument("Supports 1.18..1.21.11 and released 26.1..26.3 only");
+        throw std::invalid_argument("Supports 1.18..1.21.11 and released 26.1..26.4 only");
     // Same mapping as geode-native set_version.
     if (a == 26)
         return b >= 3 ? 5 : 4;

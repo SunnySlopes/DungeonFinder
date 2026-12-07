@@ -6,31 +6,6 @@
 
 #include <string.h>
 
-#ifdef _WIN32
-#include <windows.h>
-static CRITICAL_SECTION g_biomeMu;
-static INIT_ONCE g_biomeOnce = INIT_ONCE_STATIC_INIT;
-static BOOL CALLBACK initBiomeMu(PINIT_ONCE once, PVOID param, PVOID *ctx)
-{
-    (void)once;
-    (void)param;
-    (void)ctx;
-    InitializeCriticalSection(&g_biomeMu);
-    return TRUE;
-}
-static void lockBiome(void)
-{
-    InitOnceExecuteOnce(&g_biomeOnce, initBiomeMu, NULL, NULL);
-    EnterCriticalSection(&g_biomeMu);
-}
-static void unlockBiome(void) { LeaveCriticalSection(&g_biomeMu); }
-#else
-#include <pthread.h>
-static pthread_mutex_t g_biomeMu = PTHREAD_MUTEX_INITIALIZER;
-static void lockBiome(void) { pthread_mutex_lock(&g_biomeMu); }
-static void unlockBiome(void) { pthread_mutex_unlock(&g_biomeMu); }
-#endif
-
 static const char *const kMineshaftNormalBiomes[] = {
     "bamboo_jungle", "beach", "birch_forest", "cherry_grove", "cold_ocean",
     "dappled_forest", "dark_forest", "deep_cold_ocean", "deep_frozen_ocean",
@@ -70,20 +45,16 @@ int loots_mineshaft_biome_allowed(int mc, int kind, int biome)
 
 int loots_biome_exact_y(int mc, unsigned long long seed, int x, int y, int z)
 {
-    static Generator gen;
-    static int genMc = -1;
-    static unsigned long long genSeed = 0;
-    int biome;
-    lockBiome();
+    _Thread_local static Generator gen;
+    _Thread_local static int genMc = -1;
+    _Thread_local static unsigned long long genSeed = 0;
     if (genMc != mc || genSeed != seed) {
         setupGenerator(&gen, mc, 0);
         applySeed(&gen, DIM_OVERWORLD, seed);
         genMc = mc;
         genSeed = seed;
     }
-    biome = getBiomeAt(&gen, 1, x, y, z);
-    unlockBiome();
-    return biome;
+    return getBiomeAt(&gen, 1, x, y, z);
 }
 
 int loots_biome_is_deep_dark(int mc, unsigned long long seed, int x, int y, int z)

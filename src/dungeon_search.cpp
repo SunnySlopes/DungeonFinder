@@ -268,6 +268,10 @@ bool allow_mob(const Options &o, Mob m) {
     return false;
 }
 
+bool cancelled(const Options &o) {
+    return o.cancel && o.cancel->load(std::memory_order_relaxed);
+}
+
 }  // namespace
 
 namespace {
@@ -308,6 +312,8 @@ std::vector<Hit> search_monster_rooms_region(const Options &options) {
         geode::Terrain terrain(seed, generation);
         std::vector<Candidate> local;
         for (;;) {
+            if (cancelled(options))
+                break;
             int64_t i = next.fetch_add(1);
             if (i >= total)
                 break;
@@ -387,6 +393,8 @@ std::vector<Hit> search_monster_rooms(const Options &options) {
     std::unordered_set<uint64_t> seen;
     for (int x0 = min_x; x0 <= max_x; x0 += tile) {
         for (int z0 = min_z; z0 <= max_z; z0 += tile) {
+            if (cancelled(options))
+                break;
             Options part = options;
             part.min_x = x0;
             part.max_x = std::min(max_x, x0 + tile - 1);
@@ -395,6 +403,8 @@ std::vector<Hit> search_monster_rooms(const Options &options) {
             part.tile_blocks = 0;
             merge_hits(hits, search_monster_rooms_region(part), seen);
         }
+        if (cancelled(options))
+            break;
     }
     std::sort(hits.begin(), hits.end(), [](const Hit &a, const Hit &b) {
         if (a.x != b.x)
